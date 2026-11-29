@@ -10,7 +10,7 @@ dependencies:
       require: private
       version: '>=4.0'
     source:
-      registry_url: https://components.espressif.com
+      registry_url: https://components.espressif.com/
       type: service
     version: 4.2.3
   espressif/cmake_utilities:
@@ -259,11 +259,12 @@ dependencies:
       type: service
     version: 9.6.0~1
 direct_dependencies:
+- espressif/button
 - espressif/esp_bsp_generic
 - espressif/esp_lcd_ili9341
 - espressif/esp_lvgl_port
 - idf
 - lvgl/lvgl
-manifest_hash: 609aba23cdb67a30c89e235ed89a4456f3484a1aba8b9c9ed83a55af3b7fd0e2
+manifest_hash: 60cc2e6d031957c7089fde28e55d7fc60fc7023014466b388892fb2c4de5e5e8
 target: esp32
 version: 3.0.0
