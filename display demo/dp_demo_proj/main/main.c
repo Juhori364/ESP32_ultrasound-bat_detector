@@ -4,9 +4,13 @@
 #include <freertos/task.h>
 #include <esp_adc/adc_oneshot.h>
 #include <esp_log.h>
+#include "esp_timer.h"
 
 #include "iot_button.h"
 #include "button_gpio.h"
+
+#include <math.h>
+#include "esp_dsp.h"
 
 #define ADC_CHANNEL   ADC_CHANNEL_7
 #define NUM_BARS      5
@@ -14,9 +18,15 @@
 #define BAR_H         10
 #define BAR_GAP       3
 
+#define FFT_N 2048
+static uint16_t buf[FFT_N];
+
 //display mode flag
 typedef enum {displaymode1, displaymode2} displaymode;
 static volatile displaymode current = displaymode1;
+
+static float fft_buf[FFT_N * 2] __attribute__((aligned(16)));  // interleaved re, im
+static float window[FFT_N]      __attribute__((aligned(16)));
 
 //Button definition
 #define BUTTON_IO_NUM           16 
@@ -24,10 +34,17 @@ static volatile displaymode current = displaymode1;
 
 static const char *TAG = "BUTTON";
 static void button_single_click_event_cb(void *arg, void *data);
+static void run_fft(float fs);
+
+#define FFT_N 2048
+static uint16_t buf[FFT_N];
+spi_device_handle_t adc;
 
 void vBatteryTask(void *pvParam);
 void vFourierTask(void *pvParam);
 void vDisplayTask(void *pvParam);
+void vADCSampleTask(void *pvParam);
+
 
 
 void app_main(void)
@@ -80,6 +97,52 @@ static void button_single_click_event_cb(void *arg, void *data)
         bsp_display_lock(0);
         lv_obj_set_style_bg_color(lv_screen_active(), lv_color_hex(0x000000), 0);
         bsp_display_unlock();
+    }
+
+}
+
+void vADCSampleTask(void *pvParam){
+
+    spi_bus_config_t bus_cfg = {
+        .mosi_io_num   = -1,       
+        .miso_io_num   = 4,        
+        .sclk_io_num   = 5,        
+        .quadwp_io_num = -1,       
+        .quadhd_io_num = -1,       
+        .max_transfer_sz = 2,      
+    };
+    spi_bus_initialize(SPI2_HOST, &bus_cfg, SPI_DMA_DISABLED);
+
+    spi_device_interface_config_t dev_cfg = {
+        .clock_speed_hz = 4000000, 
+        .mode           = 3,       
+        .spics_io_num   = 6,       
+        .queue_size     = 1,
+    };
+    spi_bus_add_device(SPI2_HOST, &dev_cfg, &adc);
+
+
+    spi_transaction_t t = {
+        .length = 16,                      
+        .flags  = SPI_TRANS_USE_RXDATA,    
+    };
+
+    while (1) {
+        int64_t t0 = esp_timer_get_time();
+
+        for (int i = 0; i < FFT_N; i++) {
+             spi_device_polling_transmit(adc, &t);
+            buf[i] = ((t.rx_data[0] << 8) | t.rx_data[1]) >> 2;
+        }
+
+        int64_t dt = esp_timer_get_time() - t0;
+        printf("# %d samples in %lld us\n", FFT_N, dt);   // gives you the actual sample rate
+
+        float fs = FFT_N * 1e6f / (float)dt;   // actual sample rate in Hz
+        printf("fs = %.0f Hz\n", fs);
+        run_fft(fs);
+
+    vTaskDelay(pdMS_TO_TICKS(500));
     }
 
 }
@@ -162,4 +225,32 @@ void vBatteryTask(void *pvParam){
 
         vTaskDelay(pdMS_TO_TICKS(300));
     }
+}
+
+static void run_fft(float fs)
+{
+    // remove DC offset (the ADC sits at mid-rail)
+    float mean = 0;
+    for (int i = 0; i < FFT_N; i++) mean += buf[i];
+    mean /= FFT_N;
+
+    // window + pack into complex array
+    for (int i = 0; i < FFT_N; i++) {
+        fft_buf[2 * i]     = ((float)buf[i] - mean) * window[i];
+        fft_buf[2 * i + 1] = 0.0f;
+    }
+
+    dsps_fft2r_fc32(fft_buf, FFT_N);
+
+    dsps_bit_rev_fc32(fft_buf, FFT_N);
+
+    // find the peak bin (skip bin 0..1)
+    int   peak = 2;
+    float peak_mag = 0;
+    for (int k = 2; k < FFT_N / 2; k++) {
+        float re = fft_buf[2 * k], im = fft_buf[2 * k + 1];
+        float mag = sqrtf(re * re + im * im);
+        if (mag > peak_mag) { peak_mag = mag; peak = k; }
+    }
+    printf("peak: %.0f Hz (mag %.0f)\n", peak * fs / FFT_N, peak_mag);
 }

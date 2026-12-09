@@ -19,3 +19,4 @@ dependencies:
   espressif/esp_bsp_generic: '*'
   espressif/esp_lcd_ili9341: '*'
   espressif/button: =*
+  espressif/esp-dsp: '*'

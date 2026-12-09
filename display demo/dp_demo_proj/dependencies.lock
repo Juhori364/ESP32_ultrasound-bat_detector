@@ -23,6 +23,16 @@ dependencies:
       registry_url: https://components.espressif.com
       type: service
     version: 0.5.3
+  espressif/esp-dsp:
+    component_hash: ed9ac175b14e0414399a2b33c525579414b5bad19a2a67b12ea212def96f9a98
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=4.2'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 1.8.2
   espressif/esp_bsp_generic:
     component_hash: 8445d95cf246aae6afe83197cd84b9fbfe17ef443ffd0bab23a855508a6cf820
     dependencies:
@@ -154,7 +164,7 @@ dependencies:
       type: service
     version: 1.1.1
   espressif/esp_lcd_touch_gt911:
-    component_hash: 737bdf29e0823eacf041381e81db2aaf5d378f3b5417df7f415f83319e3e790b
+    component_hash: 9cfaca794ce4a3f822357550ec64482659b3d5d455a806158804dc58903b79ab
     dependencies:
     - name: espressif/esp_lcd_touch
       registry_url: https://components.espressif.com
@@ -166,7 +176,7 @@ dependencies:
     source:
       registry_url: https://components.espressif.com
       type: service
-    version: 1.2.1
+    version: 1.2.2
   espressif/esp_lcd_touch_tt21100:
     component_hash: be0943803dab52d70d9799088354bf5118a09850b14613a7c37fa9ba5c6242dd
     dependencies:
@@ -182,7 +192,7 @@ dependencies:
       type: service
     version: 1.2.1
   espressif/esp_lvgl_port:
-    component_hash: d6e8ea2e84d1042dcec295222b9d3c33ee939f5093e4881c0ab5d7873471d1b5
+    component_hash: d16fdafdd68b6bd55f824fe8b63ccfad459c67edb00442c495666afaf462951b
     dependencies:
     - name: idf
       require: private
@@ -194,7 +204,7 @@ dependencies:
     source:
       registry_url: https://components.espressif.com/
       type: service
-    version: 2.9.2
+    version: 2.9.3
   espressif/led_indicator:
     component_hash: d6bc9ee6770ed802b7a44a793bde0c7de4904d5d3c5ec1f363e2b4e1cda79bac
     dependencies:
@@ -260,11 +270,12 @@ dependencies:
     version: 9.6.0~1
 direct_dependencies:
 - espressif/button
+- espressif/esp-dsp
 - espressif/esp_bsp_generic
 - espressif/esp_lcd_ili9341
 - espressif/esp_lvgl_port
 - idf
 - lvgl/lvgl
-manifest_hash: 60cc2e6d031957c7089fde28e55d7fc60fc7023014466b388892fb2c4de5e5e8
+manifest_hash: 4e3878bbe768e7a1689a96a6099d3716ceb4b252c93d54a773e78a23be58c34d
 target: esp32
 version: 3.0.0
